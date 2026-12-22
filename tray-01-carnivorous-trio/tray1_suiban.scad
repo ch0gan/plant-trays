@@ -30,6 +30,20 @@ tray_wall_flare_angle   = 8;      // degrees outward from vertical
 lip_band_height         = 4;
 lip_band_overhang       = 1.8;    // how far the lip sticks out past the wall top
 
+// ---------- Inward-rolled lip ----------------------------------------
+// The top of the wall curls in over the water. Its top stays flat, so it
+// sits on the bed when the tray prints upside down: no supports needed.
+// Show the inward lip
+inner_lip_enabled           = true;
+// How far the lip reaches in past the inside wall
+inner_lip_width             = 3;    // [1:0.5:8]
+// Thickness of the flat part at the top
+inner_lip_thickness         = 2.5;  // [1:0.1:5]
+// How far down the wall the curl runs below the flat part
+inner_lip_curl_height       = 3;    // [0:0.5:8]
+// Rounding on the top inner edge; keep it 1 or less for a clean first layer
+inner_lip_top_round         = 0.8;  // [0:0.1:2]
+
 // ---------- Decorative outer bead ------------------------------------
 // Rounded bead that sticks out of the outside wall. It adds material,
 // so the wall keeps its full thickness. The profile is a half ellipse:
@@ -40,13 +54,16 @@ outer_bead_enabled          = true;
 // Center of the bead, measured down from the lip top
 outer_bead_below_lip_top    = 9;    // [1:0.5:24]
 // Bead height, measured up the wall
-outer_bead_height           = 1.2;  // [0.4:0.1:6]
+outer_bead_height           = 2;  // [0.4:0.1:6]
 // How far the bead sticks out from the wall
-outer_bead_depth            = 0.6;  // [0.2:0.1:3]
+outer_bead_depth            = 1;  // [0.2:0.1:3]
 
-// ---------- Water fill line (raised ridge on the inside wall) -------
-// A visual mark only: it adds material, so the wall is never thinned.
-fill_line_enabled       = true;
+// ---------- Water depth and optional fill-line ridge ----------------
+// fill_line_height is the max water depth; the checks and the water preview
+// use it even when the ridge is off.
+// Set fill_line_enabled to true to add a raised mark on the inside wall at
+// that height. Off by default, so the inside wall is smooth.
+fill_line_enabled       = false;
 fill_line_height        = 14;     // above the floor surface = max water depth
 fill_line_ridge_height  = 1.2;    // at the wall; V-shaped, so it prints without supports
 fill_line_ridge_depth   = 0.6;    // how far it sticks out from the wall
@@ -80,8 +97,8 @@ plate_leg_inset         = 4;      // leg center from the plate edge
 min_air_gap_above_water = 2;      // safety check only
 
 // ---------- Pots (preview only) --------------------------------------
-pot_rim_diameter        = 76;     // 3 in
-pot_base_diameter       = 54;
+pot_rim_diameter        = 75;     // measured pots
+pot_base_diameter       = 56;
 pot_height              = 62;
 
 // ---------- Printer --------------------------------------------------
@@ -122,7 +139,25 @@ diagonal_footprint      = (tray_length_at_lip + tray_width_at_lip - 4 * tray_cor
 
 outer_bead_center_z     = tray_rim_height - outer_bead_below_lip_top;
 
+inner_lip_flat_bottom_z = tray_rim_height - inner_lip_thickness;
+inner_lip_bottom_z      = inner_lip_flat_bottom_z - inner_lip_curl_height;
+// Narrowest opening across the width, at the inner edge of the lip
+inner_lip_opening_width = tray_width_at_lip
+                          - 2 * (inner_inset_at(inner_lip_flat_bottom_z) + inner_lip_width);
+
 // ---------- Checks ---------------------------------------------------
+if (inner_lip_enabled) {
+    assert(inner_lip_top_round <= inner_lip_thickness,
+           "inner_lip_top_round must not be larger than inner_lip_thickness.");
+    assert(inner_lip_bottom_z >= tray_floor_thickness + fill_line_height + 1,
+           "Inward lip reaches down to the water line. Reduce inner_lip_thickness or inner_lip_curl_height.");
+    assert(inner_lip_opening_width >= plate_width + 2,
+           str("Opening under the inward lip (", inner_lip_opening_width,
+               " mm) is too narrow for the drain plates (", plate_width, " mm). Reduce inner_lip_width."));
+    if (inner_lip_opening_width < pot_base_diameter + 4)
+        echo("WARNING: pot bottoms barely fit through the opening under the inward lip.");
+    echo(str("Opening under the inward lip: ", inner_lip_opening_width, " mm across"));
+}
 if (outer_bead_enabled) {
     assert(outer_bead_center_z + outer_bead_height / 2 <= body_top_z,
            "Outer bead runs into the lip band. Increase outer_bead_below_lip_top or reduce outer_bead_height.");
@@ -199,6 +234,40 @@ module outer_bead(z_center, height, depth) {
     }
 }
 
+// Ring on the inside wall shaped by a profile of [z, reach] points, from the
+// bottom up. reach = how far it sticks in past the inside wall at height z.
+module inner_wall_ring(profile) {
+    z_low  = profile[0][0];
+    z_high = profile[len(profile) - 1][0];
+    difference() {
+        // band that reaches 1 mm into the wall, so it fuses with it
+        translate([0, 0, z_low]) linear_extrude(z_high - z_low) outline_at_inset(inner_inset_at(z_low) - 1);
+        // remove everything inward of the profile (the last step runs 1 mm
+        // past the top, so the ring's top face is flush with the rim)
+        steps = concat(profile, [[z_high + 1, profile[len(profile) - 1][1]]]);
+        for (i = [0 : len(steps) - 2])
+            hull() {
+                outline_slab(inner_inset_at(steps[i][0])     + steps[i][1],     steps[i][0] - epsilon);
+                outline_slab(inner_inset_at(steps[i + 1][0]) + steps[i + 1][1], steps[i + 1][0]);
+            }
+    }
+}
+
+// Inward-rolled lip: a rounded curl under a flat top
+module inner_lip() {
+    steps  = 10;
+    w      = inner_lip_width;
+    r      = inner_lip_top_round;
+    // curl: quarter ellipse from the wall out to the lip edge
+    curl   = [for (i = [0 : steps]) let(a = 90 * i / steps)
+                  [inner_lip_flat_bottom_z - inner_lip_curl_height * cos(a), w * sin(a)]];
+    // rounded top inner edge
+    top    = [for (i = [1 : steps]) let(a = 90 * i / steps)
+                  [tray_rim_height - r + r * sin(a), w - r + r * cos(a)]];
+    edge   = r > 0 ? [[tray_rim_height - r, w]] : [];
+    inner_wall_ring(concat(curl, edge, r > 0 ? top : [[tray_rim_height, w]]));
+}
+
 // V-shaped ridge that sticks out of the inside wall at height z_center
 module fill_line_ridge(z_center, height, depth) {
     z_low  = z_center - height / 2;
@@ -262,6 +331,8 @@ module tray() {
     }
     if (outer_bead_enabled)
         outer_bead(outer_bead_center_z, outer_bead_height, outer_bead_depth);
+    if (inner_lip_enabled)
+        inner_lip();
     if (fill_line_enabled)
         fill_line_ridge(tray_floor_thickness + fill_line_height,
                         fill_line_ridge_height, fill_line_ridge_depth);
