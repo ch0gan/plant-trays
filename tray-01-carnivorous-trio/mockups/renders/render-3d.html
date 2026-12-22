@@ -1,0 +1,139 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body style="margin:0;background:#fff">
+<div id="out"></div>
+<script type="module">
+import * as THREE from 'three';
+const L=256, D=100, HW=L/2, HD=D/2;
+
+function rrPts(hw,hd,r,n=14){
+  r=Math.max(0.4,Math.min(r,hw-0.1,hd-0.1));
+  const c=[[hw-r,hd-r,0],[-(hw-r),hd-r,Math.PI/2],[-(hw-r),-(hd-r),Math.PI],[hw-r,-(hd-r),1.5*Math.PI]];
+  const p=[];
+  for(const [cx,cz,a0] of c) for(let i=0;i<=n;i++){const a=a0+i/n*Math.PI/2;p.push([cx+r*Math.cos(a),cz+r*Math.sin(a)]);}
+  return p;
+}
+// profile: list of segments [[inset,y],[inset,y]]; lift(x,z,y)
+function shell(R,profile,lift,yLiftFrom,yTop,c0=true,c1=true){
+  const pos=[],idx=[];
+  const ring=(inset,y)=>{const base=pos.length/3;
+    for(const [x,z] of rrPts(HW-inset,HD-inset,R-inset)){
+      let yy=y,xx=x,zz=z; if(lift&&y>yLiftFrom){const l=lift(x,z)*Math.min(1,(y-yLiftFrom)/(yTop-yLiftFrom)); yy+=l; xx+=Math.sign(x)*l*0.4; zz+=Math.sign(z)*l*0.4;}
+      pos.push(xx,yy,zz);} return base;};
+  const N=rrPts(1,1,1).length;
+  for(let s=0;s<profile.length-1;s++){
+    const a=ring(...profile[s]), b=ring(...profile[s+1]);
+    for(let i=0;i<N;i++){const j=(i+1)%N; idx.push(a+i,b+i,b+j, a+i,b+j,a+j);}
+  }
+  // caps: first point (outer bottom, face down) and last point (floor, face up)
+  const cap=(inset,y,up)=>{const b=ring(inset,y); const c=pos.length/3; pos.push(0,y,0);
+    for(let i=0;i<N;i++){const j=(i+1)%N; up?idx.push(c,b+j,b+i):idx.push(c,b+i,b+j);} };
+  if(c0)cap(...profile[0],false); if(c1)cap(...profile[profile.length-1],true);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx);
+  g.computeVertexNormals(); return g;
+}
+// make each profile segment its own band for crisp edges
+function crisp(R,prof,lift,yl,yt){const grp=new THREE.Group();return prof;}
+
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.05,side:THREE.DoubleSide},o));
+
+function bandShell(R,prof,material,lift,yl,yt,capS=true,capE=true){
+  const g=new THREE.Group();
+  for(let s=0;s<prof.length-1;s++){
+    const geo=shell(R,[prof[s],prof[s+1]],lift,yl,yt,capS&&s==0,capE&&s==prof.length-2);
+    g.add(new THREE.Mesh(geo,material));
+  }
+  return g;
+}
+
+function extrudeShape(pts,depth,material){
+  const s=new THREE.Shape(); s.moveTo(...pts[0]); for(const p of pts.slice(1)) s.lineTo(...p);
+  const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSize:.5,bevelThickness:.5,bevelSegments:2,curveSegments:16});
+  return new THREE.Mesh(g,material);
+}
+function bez(p0,p1,p2,p3,n=16){const o=[];for(let i=1;i<=n;i++){const t=i/n,u=1-t;o.push([u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]]);}return o;}
+
+function insides(grp,floorY,R,inset){
+  // water
+  const s=new THREE.Shape(); const p=rrPts(HW-inset-0.3,HD-inset-0.3,R-inset); s.moveTo(p[0][0],p[0][1]); p.slice(1).forEach(q=>s.lineTo(q[0],q[1]));
+  const wg=new THREE.ExtrudeGeometry(s,{depth:14,bevelEnabled:false}); wg.rotateX(Math.PI/2); wg.translate(0,floorY+14,0);
+  grp.add(new THREE.Mesh(wg,mat(0x6fb6e8,{transparent:true,opacity:.55,roughness:.1})));
+  const rib=mat(0x777777);
+  for(const x of [-41,41]){const b=new THREE.Mesh(new THREE.BoxGeometry(2,10,D-2*inset),grp.userData.body); b.position.set(x,floorY+5,0); grp.add(b);}
+  const pm=mat(0xd8d8d8);
+  for(const x of [0,82]){
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(74,2.4,80),pm); deck.position.set(x,floorY+18.8,0); grp.add(deck);
+    for(let k=-3;k<=3;k++){const sl=new THREE.Mesh(new THREE.BoxGeometry(62,2.6,3),mat(0x9a9a9a)); sl.position.set(x,floorY+18.8,k*10); grp.add(sl);}
+    for(const [dx,dz] of [[-33,-36],[33,-36],[-33,36],[33,36]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,17.6,12),pm); l.position.set(x+dx,floorY+8.8,dz); grp.add(l);}
+  }
+}
+function pots(grp,floorY){
+  const tc=mat(0xb5703f,{roughness:.8}), soil=mat(0x3a2a1e,{roughness:1}), leaf=mat(0x5f8f3a);
+  for(const [x,y] of [[-82,floorY],[0,floorY+20],[82,floorY+20]]){
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(37,27,62,40,1,true),tc); p.position.set(x,y+31,0); grp.add(p);
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(35.5,35.5,1,40),soil); s.position.set(x,y+58,0); grp.add(s);
+    for(let i=0;i<9;i++){const a=i/9*Math.PI*2; const t=new THREE.Mesh(new THREE.ConeGeometry(4,26+((i*7)%10),10),leaf);
+      t.position.set(x+Math.cos(a)*10,y+72,Math.sin(a)*10); t.rotation.set(Math.sin(a)*.35,0,-Math.cos(a)*.35); grp.add(t);}
+  }
+}
+
+function japanese(){
+  const R=15, grp=new THREE.Group(); const body=mat(0x4a2f24,{roughness:.35}); grp.userData.body=body;
+  const prof=[[3.5,8],[0.6,29],[-1.2,29],[-1.2,33],[4.0,33],[5.4,10.4]];
+  grp.add(bandShell(R,prof,body));
+  // groove line
+  const gm=mat(0x2a1a13); grp.add(bandShell(R,[[0.0,24.6],[-0.15,25.2],[0.0,25.8]],gm,null,0,1,false,false));
+  // cloud feet
+  const prof2=[[0,8],[0,2]]; const pts=[[0,8],[0,2],[2,0],[13,0],...bez([13,0],[21,0],[24,5],[31,8])];
+  const fm=mat(0x3d261e,{roughness:.35});
+  for(const sx of [1,-1]) for(const sz of [1,-1]){
+    const m=extrudeShape(pts,9,fm); // in xy, depth z
+    m.scale.set(-sx,1,1); m.position.set(sx*(HW-9),0,sz>0?HD-4-9:-(HD-4)); grp.add(m);
+  }
+  insides(grp,10.4,R,5.4); return grp;
+}
+function chinese(){
+  const R=6, grp=new THREE.Group(); const body=mat(0x9e2a22,{roughness:.3}); grp.userData.body=body; const dark=mat(0x5a1712,{roughness:.3});
+  const lift=(x,z)=>{const Lz=55;const cx=Math.min(1,Math.max(0,(Math.abs(x)-(HW-Lz))/Lz)),cz=Math.min(1,Math.max(0,(Math.abs(z)-(HD-Lz))/Lz));return 14*Math.pow(cx*cz,2.4);};
+  // body + waist
+  grp.add(bandShell(R,[[0,9],[0,25.5]],body,null,0,1,true,false));
+  grp.add(bandShell(R,[[0,25.5],[1.6,25.5],[1.6,28.2],[0,28.2]],dark,null,0,1,false,false));
+  // lip with upturned corners
+  grp.add(bandShell(R,[[0,28.2],[-2.4,28.2],[-2.6,33],[4.0,33],[4.4,11.4]],body,lift,28.2,33,false,true));
+  // horse-hoof feet
+  const hoof=[[0,9],[0,3],[-1.5,1.5],[-1.5,0],[8,0],...bez([8,0],[9,3],[11,5],[12,9])];
+  for(const sx of [1,-1]) for(const sz of [1,-1]){
+    const m=extrudeShape(hoof,12,body); m.scale.set(sx>0?-1:1,1,1);
+    m.position.set(sx*(HW-0.5),0,sz>0?HD-12.5:-(HD-0.5)); grp.add(m);
+  }
+  // cusped apron, long sides
+  const aw=HW-12; const ap=[[-aw,9],[aw,9],[aw,4],...bez([aw,4],[aw-30,4],[aw-36,7.5],[aw-48,6.2]),...bez([aw-48,6.2],[aw-60,5],[aw-70,7.8],[0,7.8]),
+     ...bez([0,7.8],[-(aw-70),7.8],[-(aw-60),5],[-(aw-48),6.2]),...bez([-(aw-48),6.2],[-(aw-36),7.5],[-(aw-30),4],[-aw,4])];
+  for(const sz of [1,-1]){const m=extrudeShape(ap,2,body); m.position.set(0,0,sz>0?HD-2.5:-(HD-0.5)); grp.add(m);}
+  const bw=HD-12; const bp=[[-bw,9],[bw,9],[bw,4],...bez([bw,4],[bw-14,4],[10,7.8],[0,7.8]),...bez([0,7.8],[-10,7.8],[-(bw-14),4],[-bw,4])];
+  for(const sx of [1,-1]){const m=extrudeShape(bp,2,body); m.rotation.y=Math.PI/2; m.position.set(sx>0?HW-2.5:-(HW-0.5),0,0); grp.add(m);}
+  insides(grp,11.4,R,4.4); return grp;
+}
+
+const W=620,H=400;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setSize(W,H); renderer.setPixelRatio(2);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+function shot(build,withPots,cam){
+  const sc=new THREE.Scene(); sc.background=new THREE.Color(0xf6f4ef);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x8a7a6a,1.6));
+  const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(150,300,220); sc.add(dl);
+  const dl2=new THREE.DirectionalLight(0xffffff,.6); dl2.position.set(-200,100,-100); sc.add(dl2);
+  const g=build(); if(withPots) pots(g,g.userData.floor||(build===japanese?10.4:11.4)); sc.add(g);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),mat(0xe9e5dc,{roughness:1})); ground.rotation.x=-Math.PI/2; ground.position.y=-0.01; sc.add(ground);
+  const c=new THREE.PerspectiveCamera(cam.fov,W/H,1,3000); c.position.set(...cam.pos); c.lookAt(...cam.look);
+  renderer.render(sc,c); return renderer.domElement.toDataURL('image/png');
+}
+const views=[
+ {name:'v34',pots:false,cam:{fov:30,pos:[230,260,330],look:[0,10,0]}},
+ {name:'front',pots:true,cam:{fov:28,pos:[0,90,560],look:[0,40,0]}},
+ {name:'corner',pots:false,cam:{fov:30,pos:[250,70,210],look:[95,18,30]}},
+];
+window.shots={};
+for(const v of views){ window.shots['jp_'+v.name]=shot(japanese,v.pots,v.cam); window.shots['cn_'+v.name]=shot(chinese,v.pots,v.cam); }
+window.done=true;
+</script></body></html>

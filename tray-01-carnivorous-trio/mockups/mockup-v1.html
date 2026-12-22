@@ -1,0 +1,74 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tray 1 mockup v1</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;color:#222;background:#fafafa}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px}p{margin:2px 0 8px;font-size:13px;color:#555}svg{background:#fff;border:1px solid #ddd}text{font-size:11px;fill:#333}.dim{stroke:#c33;stroke-width:1}.dimt{fill:#c33;font-size:11px}</style></head><body>
+<h1>Tray 1: carnivorous trio, mockup v1</h1>
+<p>Units: mm. Scale: 2 px = 1 mm. Assumes round pots up to 3 in (76 mm) across the rim, PETG print.</p>
+
+<h2>Top view</h2>
+<svg width="600" height="250" viewBox="0 0 600 250">
+ <g transform="translate(20,20)">
+  <rect x="0" y="0" width="504" height="176" rx="12" fill="#e8eef3" stroke="#345" stroke-width="2"/>
+  <!-- water -->
+  <rect x="5" y="5" width="494" height="166" rx="9" fill="#cfe6f7"/>
+  <!-- cell dividers (low ribs) -->
+  <line x1="168" y1="5" x2="168" y2="171" stroke="#345" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="336" y1="5" x2="336" y2="171" stroke="#345" stroke-width="2" stroke-dasharray="6 4"/>
+  <!-- cell A: pot in water -->
+  <circle cx="84" cy="88" r="64" fill="none" stroke="#7a4b2a" stroke-width="2"/>
+  <circle cx="84" cy="88" r="48" fill="#a8723f" opacity=".5"/>
+  <text x="50" y="92">A: in water</text>
+  <!-- cells B,C: drain plates -->
+  <g>
+   <rect x="180" y="17" width="144" height="142" rx="6" fill="#f4f4f4" stroke="#666"/>
+   <g fill="#cfe6f7">
+    <rect x="195" y="35" width="114" height="6" rx="3"/><rect x="195" y="55" width="114" height="6" rx="3"/><rect x="195" y="75" width="114" height="6" rx="3"/><rect x="195" y="95" width="114" height="6" rx="3"/><rect x="195" y="115" width="114" height="6" rx="3"/><rect x="195" y="135" width="114" height="6" rx="3"/>
+   </g>
+   <circle cx="252" cy="88" r="64" fill="none" stroke="#7a4b2a" stroke-width="2"/>
+   <text x="222" y="92">B: on plate</text>
+  </g>
+  <g>
+   <rect x="348" y="17" width="144" height="142" rx="6" fill="#f4f4f4" stroke="#666"/>
+   <g fill="#cfe6f7">
+    <rect x="363" y="35" width="114" height="6" rx="3"/><rect x="363" y="55" width="114" height="6" rx="3"/><rect x="363" y="75" width="114" height="6" rx="3"/><rect x="363" y="95" width="114" height="6" rx="3"/><rect x="363" y="115" width="114" height="6" rx="3"/><rect x="363" y="135" width="114" height="6" rx="3"/>
+   </g>
+   <circle cx="420" cy="88" r="64" fill="none" stroke="#7a4b2a" stroke-width="2"/>
+   <text x="390" y="92">C: on plate</text>
+  </g>
+  <!-- overflow notch -->
+  <rect x="492" y="76" width="12" height="24" fill="#fff" stroke="#c33"/>
+  <text x="400" y="210" class="dimt">overflow notch (right end)</text>
+  <!-- dims -->
+  <line x1="0" y1="190" x2="504" y2="190" class="dim"/><text x="215" y="206" class="dimt">252 overall length</text>
+ </g>
+ <text x="530" y="110" class="dimt" transform="rotate(90 530 110)">88 wide</text>
+</svg>
+
+<h2>Front section (cut through the middle)</h2>
+<svg width="600" height="260" viewBox="0 0 600 260">
+ <g transform="translate(20,40)">
+  <!-- water -->
+  <rect x="5" y="114" width="494" height="40" fill="#cfe6f7"/>
+  <line x1="5" y1="114" x2="499" y2="114" stroke="#2a7fc0" stroke-dasharray="4 3"/>
+  <text x="180" y="128" fill="#2a7fc0">max water 20</text>
+  <!-- tray shell -->
+  <path d="M0,74 L0,158 Q0,164 6,164 L498,164 Q504,164 504,158 L504,74" fill="none" stroke="#345" stroke-width="5"/>
+  <!-- low ribs -->
+  <rect x="166" y="120" width="4" height="40" fill="#345"/><rect x="334" y="120" width="4" height="40" fill="#345"/>
+  <!-- pot A in water -->
+  <path d="M28,34 L140,34 L124,154 L44,154 Z" fill="#a8723f" opacity=".75"/>
+  <text x="58" y="90" fill="#fff">pot A</text>
+  <!-- plates B,C -->
+  <g fill="#999"><rect x="180" y="96" width="144" height="5"/><rect x="186" y="101" width="6" height="58"/><rect x="312" y="101" width="6" height="58"/>
+  <rect x="348" y="96" width="144" height="5"/><rect x="354" y="101" width="6" height="58"/><rect x="480" y="101" width="6" height="58"/></g>
+  <path d="M196,-24 L308,-24 L292,96 L212,96 Z" fill="#a8723f" opacity=".75"/>
+  <path d="M364,-24 L476,-24 L460,96 L380,96 Z" fill="#a8723f" opacity=".75"/>
+  <text x="228" y="40" fill="#fff">pot B</text><text x="396" y="40" fill="#fff">pot C</text>
+  <!-- overflow notch -->
+  <rect x="500" y="108" width="8" height="8" fill="#fff"/>
+  <!-- dims -->
+  <line x1="530" y1="74" x2="530" y2="164" class="dim"/><text x="536" y="122" class="dimt">45 wall</text>
+  <line x1="520" y1="96" x2="520" y2="164" class="dim"/>
+  <text x="280" y="210" class="dimt">plate deck 32 high = 12 clear above max water</text>
+  <text x="5" y="210" class="dimt">tray wall 45 high, 2.4 thick, floor 2</text>
+ </g>
+</svg>
+</body></html>

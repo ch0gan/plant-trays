@@ -1,0 +1,303 @@
+// =====================================================================
+// Tray 1: Japanese suiban-style carnivorous plant tray
+// One shared water basin, 3 pot cells, 2 removable drain plates.
+// Units: millimeters. Printer: Anycubic Kobra S1 (250 x 250 bed).
+// =====================================================================
+
+// ---------- What to render ------------------------------------------
+// "assembly"     : tray + plates in place (preview only)
+// "tray"         : tray only, upright
+// "plate"        : one drain plate, upright
+// "tray_print"   : tray upside down, rotated diagonally for the bed
+// "plate_print"  : one drain plate upside down, ready to print
+part_to_render = "assembly";
+show_pots_in_assembly   = true;
+show_water_in_assembly  = true;
+show_print_bed_outline  = true;   // only in *_print modes
+
+// ---------- Tray outer size (measured at the lip) --------------------
+tray_length_at_lip      = 256;
+tray_width_at_lip       = 100;
+tray_corner_radius      = 15;     // your choice; keep >= 8 to fit the bed diagonally
+
+// ---------- Tray body ------------------------------------------------
+tray_rim_height         = 25;     // floor bottom to lip top (feet not included)
+tray_wall_thickness     = 2.4;
+tray_floor_thickness    = 2.4;
+tray_wall_flare_angle   = 8;      // degrees outward from vertical
+
+// ---------- Lip band -------------------------------------------------
+lip_band_height         = 4;
+lip_band_overhang       = 1.8;    // how far the lip sticks out past the wall top
+
+// ---------- Decorative outer groove ----------------------------------
+outer_groove_enabled        = true;
+outer_groove_below_lip_top  = 9;  // center of groove, measured down from lip top
+outer_groove_height         = 1.0;
+outer_groove_depth          = 0.6;
+
+// ---------- Water fill line (groove on the inside wall) -------------
+fill_line_enabled       = true;
+fill_line_height        = 14;     // above the floor surface = max water depth
+fill_line_groove_height = 1.0;
+fill_line_groove_depth  = 0.6;
+
+// ---------- Cells and ribs -------------------------------------------
+cell_count              = 3;
+rib_height              = 10;     // above the floor surface
+rib_thickness           = 2;
+rib_water_gap_width     = 10;     // notch at the bottom so water flows between cells
+rib_water_gap_height    = 3;
+
+// ---------- Cloud feet -----------------------------------------------
+foot_height             = 8;
+foot_length             = 31;     // along the tray length
+foot_thickness          = 9;      // across the tray width
+foot_flat_length        = 13;     // flat part that touches the table
+foot_inset_from_end     = 6;      // from the end of the tray bottom
+foot_inset_from_side    = 1;      // from the side of the tray bottom
+
+// ---------- Drain plates ---------------------------------------------
+plate_cells             = [1, 2]; // which cells get a plate (0 = left end)
+plate_stand_height      = 20;     // floor surface to top of the deck
+plate_deck_thickness    = 2.4;
+plate_clearance         = 2;      // gap to ribs and walls on each side
+plate_corner_radius     = 4;
+plate_slot_width        = 3;
+plate_slot_spacing      = 10;     // center to center
+plate_slot_margin       = 6;      // solid border around the slots
+plate_leg_diameter      = 4;
+plate_leg_inset         = 4;      // leg center from the plate edge
+min_air_gap_above_water = 2;      // safety check only
+
+// ---------- Pots (preview only) --------------------------------------
+pot_rim_diameter        = 76;     // 3 in
+pot_base_diameter       = 54;
+pot_height              = 62;
+
+// ---------- Printer --------------------------------------------------
+print_bed_size          = 250;
+print_bed_margin        = 3;
+
+// ---------- Quality --------------------------------------------------
+$fn                     = 64;
+epsilon                 = 0.01;
+
+// =====================================================================
+// Derived values (no need to edit below)
+// =====================================================================
+flare_per_mm_height     = tan(tray_wall_flare_angle);
+body_top_z              = tray_rim_height - lip_band_height;
+body_top_length         = tray_length_at_lip - 2 * lip_band_overhang;
+body_top_width          = tray_width_at_lip  - 2 * lip_band_overhang;
+body_bottom_length      = body_top_length - 2 * body_top_z * flare_per_mm_height;
+body_bottom_width       = body_top_width  - 2 * body_top_z * flare_per_mm_height;
+body_top_corner_radius  = max(tray_corner_radius - lip_band_overhang, 1);
+
+// Outer size at any height z (0 = bottom of tray body)
+function outer_inset_at(z) = lip_band_overhang + (body_top_z - z) * flare_per_mm_height;
+// Inner (cavity) size at height z
+function inner_inset_at(z) = outer_inset_at(z) + tray_wall_thickness;
+
+floor_inner_length      = tray_length_at_lip - 2 * inner_inset_at(tray_floor_thickness);
+floor_inner_width       = tray_width_at_lip  - 2 * inner_inset_at(tray_floor_thickness);
+cell_pitch              = floor_inner_length / cell_count;
+function cell_center_x(i) = -floor_inner_length / 2 + cell_pitch * (i + 0.5);
+
+plate_length            = cell_pitch - rib_thickness - 2 * plate_clearance;
+plate_width             = floor_inner_width - 2 * plate_clearance;
+plate_leg_height        = plate_stand_height - plate_deck_thickness;
+
+diagonal_footprint      = (tray_length_at_lip + tray_width_at_lip - 4 * tray_corner_radius) / sqrt(2)
+                          + 2 * tray_corner_radius;
+
+// ---------- Checks ---------------------------------------------------
+assert(fill_line_height + min_air_gap_above_water <= plate_leg_height,
+       "Water fill line is too close to the drain plate deck.");
+assert(rib_height < fill_line_height, "Ribs should be lower than the water line.");
+echo(str("Diagonal footprint on bed: ", diagonal_footprint, " mm (bed ", print_bed_size, ")"));
+if (diagonal_footprint > print_bed_size - 2 * print_bed_margin)
+    echo("WARNING: tray does not fit the bed diagonally. Increase tray_corner_radius or shrink the tray.");
+echo(str("Drain plate size: ", plate_length, " x ", plate_width, " mm"));
+
+// =====================================================================
+// Helpers
+// =====================================================================
+module rounded_rectangle(length, width, radius) {
+    r = max(min(radius, length / 2 - epsilon, width / 2 - epsilon), 0.5);
+    offset(r = r) square([length - 2 * r, width - 2 * r], center = true);
+}
+
+// Rounded outline of the tray at a given inset from the lip outline
+module outline_at_inset(inset) {
+    rounded_rectangle(tray_length_at_lip - 2 * inset,
+                      tray_width_at_lip  - 2 * inset,
+                      tray_corner_radius - inset);
+}
+
+// Thin slab of an outline at height z (used for hulls)
+module outline_slab(inset, z) {
+    translate([0, 0, z]) linear_extrude(epsilon) outline_at_inset(inset);
+}
+
+function cubic_bezier(p0, p1, p2, p3, steps) =
+    [for (i = [1 : steps]) let(t = i / steps, u = 1 - t)
+        u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3];
+
+// =====================================================================
+// Tray parts
+// =====================================================================
+module tray_outer_solid() {
+    hull() {
+        outline_slab(outer_inset_at(0), 0);
+        outline_slab(outer_inset_at(body_top_z), body_top_z - epsilon);
+    }
+    translate([0, 0, body_top_z]) linear_extrude(lip_band_height) outline_at_inset(0);
+}
+
+module tray_cavity() {
+    hull() {
+        outline_slab(inner_inset_at(tray_floor_thickness), tray_floor_thickness);
+        outline_slab(inner_inset_at(tray_rim_height + 1), tray_rim_height + 1);
+    }
+}
+
+// Ring groove cut into a surface: depth goes inward (outer) or outward (inner)
+module ring_groove(z_center, height, surface_inset, depth, cut_outward) {
+    translate([0, 0, z_center - height / 2]) linear_extrude(height)
+        difference() {
+            if (cut_outward) outline_at_inset(surface_inset - depth);
+            else             outline_at_inset(surface_inset - 5);
+            if (cut_outward) outline_at_inset(surface_inset + 5);
+            else             outline_at_inset(surface_inset + depth);
+        }
+}
+
+module cell_ribs() {
+    intersection() {
+        tray_cavity();
+        for (i = [1 : cell_count - 1])
+            translate([-floor_inner_length / 2 + cell_pitch * i, 0, 0])
+                difference() {
+                    translate([-rib_thickness / 2, -tray_width_at_lip / 2, 0])
+                        cube([rib_thickness, tray_width_at_lip, tray_floor_thickness + rib_height]);
+                    translate([-rib_thickness, -rib_water_gap_width / 2, tray_floor_thickness - epsilon])
+                        cube([rib_thickness * 2, rib_water_gap_width, rib_water_gap_height]);
+                }
+    }
+}
+
+module cloud_foot_2d() {
+    // Profile in (x = along length, y = height). x = 0 is the outer end.
+    curve = cubic_bezier([foot_flat_length, 0],
+                         [foot_flat_length + (foot_length - foot_flat_length) * 0.45, 0],
+                         [foot_flat_length + (foot_length - foot_flat_length) * 0.65, foot_height * 0.6],
+                         [foot_length, foot_height + epsilon], 16);
+    polygon(concat([[0, foot_height + epsilon], [0, 2], [1, 0.3], [2, 0]], curve));
+}
+
+module cloud_feet() {
+    for (sx = [-1, 1], sy = [-1, 1]) {
+        x_outer = sx * (body_bottom_length / 2 - foot_inset_from_end);
+        y_outer = sy * (body_bottom_width  / 2 - foot_inset_from_side);
+        translate([x_outer, y_outer, -foot_height])
+            mirror([sx > 0 ? 1 : 0, 0, 0])
+            translate([0, sy > 0 ? 0 : foot_thickness, 0])
+            rotate([90, 0, 0])
+                linear_extrude(foot_thickness) cloud_foot_2d();
+    }
+}
+
+module tray() {
+    difference() {
+        tray_outer_solid();
+        tray_cavity();
+        if (outer_groove_enabled)
+            ring_groove(tray_rim_height - outer_groove_below_lip_top, outer_groove_height,
+                        outer_inset_at(tray_rim_height - outer_groove_below_lip_top),
+                        outer_groove_depth, false);
+        if (fill_line_enabled)
+            ring_groove(tray_floor_thickness + fill_line_height, fill_line_groove_height,
+                        inner_inset_at(tray_floor_thickness + fill_line_height),
+                        fill_line_groove_depth, true);
+    }
+    cell_ribs();
+    cloud_feet();
+}
+
+// =====================================================================
+// Drain plate
+// =====================================================================
+module drain_plate() {
+    slot_length = plate_length - 2 * plate_slot_margin;
+    slot_count  = floor((plate_width - 2 * plate_slot_margin) / plate_slot_spacing) + 1;
+    slot_span   = (slot_count - 1) * plate_slot_spacing;
+    // deck
+    translate([0, 0, plate_leg_height])
+        difference() {
+            linear_extrude(plate_deck_thickness)
+                rounded_rectangle(plate_length, plate_width, plate_corner_radius);
+            for (k = [0 : slot_count - 1])
+                translate([0, -slot_span / 2 + k * plate_slot_spacing, -1])
+                    linear_extrude(plate_deck_thickness + 2)
+                        hull() for (sx = [-1, 1])
+                            translate([sx * (slot_length - plate_slot_width) / 2, 0])
+                                circle(d = plate_slot_width);
+        }
+    // legs
+    for (sx = [-1, 1], sy = [-1, 1])
+        translate([sx * (plate_length / 2 - plate_leg_inset), sy * (plate_width / 2 - plate_leg_inset), 0])
+            cylinder(d = plate_leg_diameter, h = plate_leg_height + epsilon);
+}
+
+// =====================================================================
+// Preview helpers
+// =====================================================================
+module pot(at_z) {
+    translate([0, 0, at_z]) color("sienna", 0.85)
+        difference() {
+            cylinder(d1 = pot_base_diameter, d2 = pot_rim_diameter, h = pot_height);
+            translate([0, 0, 2]) cylinder(d1 = pot_base_diameter - 3, d2 = pot_rim_diameter - 3, h = pot_height);
+        }
+}
+
+module water() {
+    color("deepskyblue", 0.4) intersection() {
+        tray_cavity();
+        translate([-200, -100, tray_floor_thickness]) cube([400, 200, fill_line_height]);
+    }
+}
+
+module print_bed_outline() {
+    color("lightgray", 0.3) translate([0, 0, -1])
+        linear_extrude(0.5) difference() {
+            square(print_bed_size, center = true);
+            square(print_bed_size - 2, center = true);
+        }
+}
+
+function is_plate_cell(i) = len(search(i, plate_cells)) > 0;
+
+// =====================================================================
+// Render selection
+// =====================================================================
+if (part_to_render == "assembly") {
+    color("#4a2f24") tray();
+    for (i = plate_cells)
+        translate([cell_center_x(i), 0, tray_floor_thickness]) color("lightgray") drain_plate();
+    if (show_water_in_assembly) water();
+    if (show_pots_in_assembly)
+        for (i = [0 : cell_count - 1])
+            translate([cell_center_x(i), 0, 0])
+                pot(tray_floor_thickness + (is_plate_cell(i) ? plate_stand_height : 0));
+}
+else if (part_to_render == "tray") tray();
+else if (part_to_render == "plate") drain_plate();
+else if (part_to_render == "tray_print") {
+    rotate([0, 0, 45]) translate([0, 0, tray_rim_height]) rotate([180, 0, 0]) tray();
+    if (show_print_bed_outline && $preview) print_bed_outline();
+}
+else if (part_to_render == "plate_print") {
+    translate([0, 0, plate_stand_height]) rotate([180, 0, 0]) drain_plate();
+    if (show_print_bed_outline && $preview) print_bed_outline();
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tray 1 mockup v2</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;color:#222;background:#fafafa;width:1180px}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 6px}p{margin:2px 0 8px;font-size:14px;color:#555}
+svg{background:#fff;border:1px solid #ddd;display:block}text{font-family:system-ui,sans-serif}
+.lab{font-size:4.2px;fill:#333}.dim{stroke:#c33;stroke-width:.4;fill:none}.dimt{font-size:4.2px;fill:#c33}
+.body{fill:#5b3a2e;stroke:#2b1a14;stroke-width:.6}.lip{fill:#3d261e}.feet{fill:#3d261e;stroke:#2b1a14;stroke-width:.5}
+.pot{fill:#b9875a;opacity:.55;stroke:#7a4b2a;stroke-width:.4;stroke-dasharray:2 1}
+table{border-collapse:collapse;font-size:14px;margin-top:6px}td,th{border:1px solid #ccc;padding:4px 10px;text-align:left}th{background:#eee}
+</style></head><body>
+<h1>Tray 1: carnivorous trio, mockup v2 (suiban style)</h1>
+<p>Units: mm. Glaze-style color is for the mockup only. Corner radius R is a parameter. This mockup shows R = 15, with R = 5 and R = 30 as dashed lines on the top-left corner.</p>
+
+<h2>Top view</h2>
+<svg width="1180" height="512" viewBox="-12 -12 290 126">
+ <defs><clipPath id="tl"><rect x="-5" y="-5" width="45" height="45"/></clipPath></defs>
+ <!-- feet (hidden, underneath) -->
+ <g fill="none" stroke="#888" stroke-width=".4" stroke-dasharray="1.5 1">
+  <path d="M10,4 h28 M10,96 h28 M218,4 h28 M218,96 h28"/>
+  <path d="M6,8 v22 M6,70 v22 M250,8 v22 M250,70 v22"/>
+ </g>
+ <!-- lip -->
+ <rect x="0" y="0" width="256" height="100" rx="15" fill="#3d261e"/>
+ <g clip-path="url(#tl)" fill="none" stroke="#c33" stroke-width=".4" stroke-dasharray="1.5 1">
+  <rect x="0" y="0" width="256" height="100" rx="5"/><rect x="0" y="0" width="256" height="100" rx="30"/>
+ </g>
+ <text x="-10" y="-4" class="dimt">R5 / R15 / R30</text>
+ <!-- inner basin -->
+ <rect x="5.4" y="5.4" width="245.2" height="89.2" rx="9.6" fill="#cfe6f7" stroke="#2b1a14" stroke-width=".4"/>
+ <!-- ribs -->
+ <rect x="86" y="5.4" width="2" height="89.2" fill="#5b3a2e"/><rect x="168" y="5.4" width="2" height="89.2" fill="#5b3a2e"/>
+ <!-- plates -->
+ <g fill="#ddd" stroke="#666" stroke-width=".4">
+  <rect x="91" y="9" width="74" height="82" rx="3"/><rect x="173" y="9" width="74" height="82" rx="3"/>
+ </g>
+ <g fill="#cfe6f7">
+  <rect x="97" y="16" width="62" height="3" rx="1.5"/><rect x="97" y="26" width="62" height="3" rx="1.5"/><rect x="97" y="36" width="62" height="3" rx="1.5"/><rect x="97" y="46" width="62" height="3" rx="1.5"/><rect x="97" y="56" width="62" height="3" rx="1.5"/><rect x="97" y="66" width="62" height="3" rx="1.5"/><rect x="97" y="76" width="62" height="3" rx="1.5"/>
+  <rect x="179" y="16" width="62" height="3" rx="1.5"/><rect x="179" y="26" width="62" height="3" rx="1.5"/><rect x="179" y="36" width="62" height="3" rx="1.5"/><rect x="179" y="46" width="62" height="3" rx="1.5"/><rect x="179" y="56" width="62" height="3" rx="1.5"/><rect x="179" y="66" width="62" height="3" rx="1.5"/><rect x="179" y="76" width="62" height="3" rx="1.5"/>
+ </g>
+ <!-- pot rims -->
+ <g fill="none" stroke="#7a4b2a" stroke-width=".6"><circle cx="46" cy="50" r="38"/><circle cx="128" cy="50" r="38"/><circle cx="210" cy="50" r="38"/></g>
+ <text x="36" y="51.5" class="lab">A: in water</text><text x="117" y="51.5" class="lab">B: on plate</text><text x="199" y="51.5" class="lab">C: on plate</text>
+ <!-- dims -->
+ <path d="M0,104 H256 M0,102 v4 M256,102 v4" class="dim"/><text x="112" y="110" class="dimt">256 overall</text>
+ <path d="M262,0 V100 M260,0 h4 M260,100 h4" class="dim"/><text x="265" y="52" class="dimt">100</text>
+ <text x="0" y="-5.5" class="lab" style="fill:#888" transform="translate(150,0)">dashed gray = cloud feet underneath</text>
+</svg>
+
+<h2>Front view (outside)</h2>
+<svg width="1180" height="400" viewBox="-12 -70 290 116">
+ <!-- pots for context -->
+ <path class="pot" d="M8,-39 H84 L74,22.6 H18 Z"/>
+ <path class="pot" d="M90,-61.4 H166 L156,0 H100 Z"/>
+ <path class="pot" d="M172,-61.4 H248 L238,0 H182 Z"/>
+ <!-- body: flared walls -->
+ <path class="body" d="M2,4 L254,4 L251,25 L5,25 Z"/>
+ <!-- lip band -->
+ <rect class="lip" x="0" y="0" width="256" height="4" rx="1"/>
+ <!-- recessed accent band -->
+ <path d="M4,9 H252" stroke="#7a5446" stroke-width=".6"/>
+ <!-- cloud feet -->
+ <g class="feet">
+  <path d="M7,25 V31 Q7,33 9,33 H22 C30,33 33,28 40,25 Z"/>
+  <path d="M249,25 V31 Q249,33 247,33 H234 C226,33 223,28 216,25 Z"/>
+ </g>
+ <g fill="none" stroke="#a07a66" stroke-width=".5"><path d="M24,30 a2,2 0 1 1 3,-2"/><path d="M232,30 a2,2 0 1 0 -3,-2"/></g>
+ <!-- ground -->
+ <path d="M-8,33 H266" stroke="#999" stroke-width=".4"/>
+ <!-- dims -->
+ <path d="M262,0 V25 M260,0 h4 M260,25 h4" class="dim"/><text x="265" y="14" class="dimt">25 rim</text>
+ <path d="M262,25 V33 M260,33 h4" class="dim"/><text x="265" y="31" class="dimt">8 feet</text>
+ <text x="40" y="42" class="dimt">walls flare out 8°; 4 mm lip band; groove line at 9 mm</text>
+</svg>
+
+<h2>Front section (cut through the middle)</h2>
+<svg width="1180" height="400" viewBox="-12 -70 290 116">
+ <!-- water -->
+ <rect x="4.4" y="8.6" width="247" height="14" fill="#cfe6f7"/>
+ <path d="M4.4,8.6 H251.6" stroke="#2a7fc0" stroke-width=".4" stroke-dasharray="1.5 1"/>
+ <text x="110" y="18" class="lab" style="fill:#2a7fc0">max water 14</text>
+ <!-- shell -->
+ <path d="M0,0 H4 L5.4,22.6 H250.6 L252,0 H256 V4 L253.6,25 H2.4 L0,4 Z" fill="#5b3a2e"/>
+ <!-- ribs -->
+ <rect x="86" y="12.6" width="2" height="10" fill="#5b3a2e"/><rect x="168" y="12.6" width="2" height="10" fill="#5b3a2e"/>
+ <!-- feet -->
+ <g class="feet"><path d="M7,25 V31 Q7,33 9,33 H22 C30,33 33,28 40,25 Z"/><path d="M249,25 V31 Q249,33 247,33 H234 C226,33 223,28 216,25 Z"/></g>
+ <!-- plates -->
+ <g fill="#999"><rect x="91" y="2.6" width="74" height="2.4"/><rect x="93" y="5" width="3" height="17.6"/><rect x="160" y="5" width="3" height="17.6"/>
+ <rect x="173" y="2.6" width="74" height="2.4"/><rect x="175" y="5" width="3" height="17.6"/><rect x="242" y="5" width="3" height="17.6"/></g>
+ <!-- pots -->
+ <path class="pot" style="opacity:.8" d="M8,-39 H84 L74,22.6 H18 Z"/>
+ <path class="pot" style="opacity:.8" d="M90,-61.4 H166 L156,2.6 H100 Z"/>
+ <path class="pot" style="opacity:.8" d="M172,-61.4 H248 L238,2.6 H182 Z"/>
+ <path d="M-8,33 H266" stroke="#999" stroke-width=".4"/>
+ <!-- dims -->
+ <path d="M262,2.6 V22.6 M260,2.6 h4 M260,22.6 h4" class="dim"/><text x="265" y="14" class="dimt">20 stand</text>
+ <text x="40" y="42" class="dimt">floor 2.4 · wall 2.4 · ribs 10 high · plate deck 6 above max water · fill-line ridge inside wall</text>
+</svg>
+
+<h2>Key numbers</h2>
+<table><tr><th>Part</th><th>Value</th></tr>
+<tr><td>Outer size at lip</td><td>256 × 100, corner radius R (your choice)</td></tr>
+<tr><td>Rim height</td><td>25 (no overflow notch)</td></tr>
+<tr><td>Feet</td><td>4 cloud feet, 8 tall, 33 total height</td></tr>
+<tr><td>Drain plate stands</td><td>20 to the deck top</td></tr>
+<tr><td>Max water</td><td>14, so the plates stay 6 above it</td></tr>
+<tr><td>Printing</td><td>Upside down, diagonal on the 250 × 250 bed, PETG</td></tr></table>
+</body></html>
