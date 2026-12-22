@@ -12,4 +12,4 @@ The trays are designed for a printer with a 250 × 250 mm bed, such as the Anycu
 
 ## License
 
-No license has been chosen yet.
+These designs are licensed under the [Creative Commons Attribution-NonCommercial 4.0 International License](LICENSE) (CC BY-NC 4.0). You can share and adapt them with credit to ch0gan, but not for commercial purposes.
