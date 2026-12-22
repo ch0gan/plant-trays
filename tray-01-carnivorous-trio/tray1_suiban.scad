@@ -30,17 +30,26 @@ tray_wall_flare_angle   = 8;      // degrees outward from vertical
 lip_band_height         = 4;
 lip_band_overhang       = 1.8;    // how far the lip sticks out past the wall top
 
-// ---------- Decorative outer groove ----------------------------------
-outer_groove_enabled        = true;
-outer_groove_below_lip_top  = 9;  // center of groove, measured down from lip top
-outer_groove_height         = 1.0;
-outer_groove_depth          = 0.6;
+// ---------- Decorative outer bead ------------------------------------
+// Rounded bead that sticks out of the outside wall. It adds material,
+// so the wall keeps its full thickness. The profile is a half ellipse:
+// when depth = height / 2, it is a half circle.
+// The sliders show in OpenSCAD's Customizer (Window > Customizer).
+// Show the bead
+outer_bead_enabled          = true;
+// Center of the bead, measured down from the lip top
+outer_bead_below_lip_top    = 9;    // [1:0.5:24]
+// Bead height, measured up the wall
+outer_bead_height           = 1.2;  // [0.4:0.1:6]
+// How far the bead sticks out from the wall
+outer_bead_depth            = 0.6;  // [0.2:0.1:3]
 
-// ---------- Water fill line (groove on the inside wall) -------------
+// ---------- Water fill line (raised ridge on the inside wall) -------
+// A visual mark only: it adds material, so the wall is never thinned.
 fill_line_enabled       = true;
 fill_line_height        = 14;     // above the floor surface = max water depth
-fill_line_groove_height = 1.0;
-fill_line_groove_depth  = 0.6;
+fill_line_ridge_height  = 1.2;    // at the wall; V-shaped, so it prints without supports
+fill_line_ridge_depth   = 0.6;    // how far it sticks out from the wall
 
 // ---------- Cells and ribs -------------------------------------------
 cell_count              = 3;
@@ -111,7 +120,17 @@ plate_leg_height        = plate_stand_height - plate_deck_thickness;
 diagonal_footprint      = (tray_length_at_lip + tray_width_at_lip - 4 * tray_corner_radius) / sqrt(2)
                           + 2 * tray_corner_radius;
 
+outer_bead_center_z     = tray_rim_height - outer_bead_below_lip_top;
+
 // ---------- Checks ---------------------------------------------------
+if (outer_bead_enabled) {
+    assert(outer_bead_center_z + outer_bead_height / 2 <= body_top_z,
+           "Outer bead runs into the lip band. Increase outer_bead_below_lip_top or reduce outer_bead_height.");
+    assert(outer_bead_center_z - outer_bead_height / 2 >= 0,
+           "Outer bead runs past the bottom of the tray. Reduce outer_bead_below_lip_top or outer_bead_height.");
+    if (outer_bead_depth > outer_bead_height / 2)
+        echo("WARNING: outer bead sticks out more than half its height. Its underside may sag when printed upside down.");
+}
 assert(fill_line_height + min_air_gap_above_water <= plate_leg_height,
        "Water fill line is too close to the drain plate deck.");
 assert(rib_height < fill_line_height, "Ribs should be lower than the water line.");
@@ -162,15 +181,43 @@ module tray_cavity() {
     }
 }
 
-// Ring groove cut into a surface: depth goes inward (outer) or outward (inner)
-module ring_groove(z_center, height, surface_inset, depth, cut_outward) {
-    translate([0, 0, z_center - height / 2]) linear_extrude(height)
-        difference() {
-            if (cut_outward) outline_at_inset(surface_inset - depth);
-            else             outline_at_inset(surface_inset - 5);
-            if (cut_outward) outline_at_inset(surface_inset + 5);
-            else             outline_at_inset(surface_inset + depth);
+// Half-ellipse bead around the outside wall, centered at height z_center
+module outer_bead(z_center, height, depth) {
+    steps = 12;
+    half  = height / 2;
+    function bead_z(i)   = z_center - half * cos(180 * i / steps);
+    function bead_out(i) = depth * sin(180 * i / steps);
+    difference() {
+        for (i = [0 : steps - 1])
+            hull() {
+                outline_slab(outer_inset_at(bead_z(i))     - bead_out(i),     bead_z(i));
+                outline_slab(outer_inset_at(bead_z(i + 1)) - bead_out(i + 1), bead_z(i + 1) - epsilon);
+            }
+        // hollow it out, leaving a ring that reaches 1 mm into the wall
+        translate([0, 0, z_center - half - 1])
+            linear_extrude(height + 2) outline_at_inset(outer_inset_at(z_center - half) + 1);
+    }
+}
+
+// V-shaped ridge that sticks out of the inside wall at height z_center
+module fill_line_ridge(z_center, height, depth) {
+    z_low  = z_center - height / 2;
+    z_high = z_center + height / 2;
+    difference() {
+        // band that reaches 1 mm into the wall, so it fuses with it
+        translate([0, 0, z_low]) linear_extrude(height) outline_at_inset(inner_inset_at(z_low) - 1);
+        // remove everything inward of the V profile
+        hull() {
+            outline_slab(inner_inset_at(z_low), z_low - epsilon);
+            outline_slab(inner_inset_at(z_center) + depth, z_center);
         }
+        hull() {
+            outline_slab(inner_inset_at(z_center) + depth, z_center);
+            outline_slab(inner_inset_at(z_high), z_high);
+        }
+        translate([0, 0, z_high - epsilon]) linear_extrude(1) outline_at_inset(0);
+        translate([0, 0, z_low - 1 + epsilon])  linear_extrude(1) outline_at_inset(0);
+    }
 }
 
 module cell_ribs() {
@@ -212,15 +259,12 @@ module tray() {
     difference() {
         tray_outer_solid();
         tray_cavity();
-        if (outer_groove_enabled)
-            ring_groove(tray_rim_height - outer_groove_below_lip_top, outer_groove_height,
-                        outer_inset_at(tray_rim_height - outer_groove_below_lip_top),
-                        outer_groove_depth, false);
-        if (fill_line_enabled)
-            ring_groove(tray_floor_thickness + fill_line_height, fill_line_groove_height,
-                        inner_inset_at(tray_floor_thickness + fill_line_height),
-                        fill_line_groove_depth, true);
     }
+    if (outer_bead_enabled)
+        outer_bead(outer_bead_center_z, outer_bead_height, outer_bead_depth);
+    if (fill_line_enabled)
+        fill_line_ridge(tray_floor_thickness + fill_line_height,
+                        fill_line_ridge_height, fill_line_ridge_depth);
     cell_ribs();
     cloud_feet();
 }
