@@ -97,6 +97,32 @@ foot_round              = 1.5;    // [0:0.1:3]
 // foot_inset_from_side, or the feet stick out past the rounded edge.
 body_bottom_round       = 1;      // [0:0.1:3]
 
+// ---------- Seal stamp on the bottom ---------------------------------
+// A square potter's seal on the underside: a frame with characters inside.
+// "raised" adds material and never thins the floor. "pressed" cuts into
+// the floor, leaving tray_floor_thickness - seal_depth under the water.
+// Show the seal
+seal_enabled            = true;
+// Characters inside the frame (草 = kusa, "grass, plant")
+seal_text               = "草";
+// Font; needs a font with Japanese characters
+seal_font               = "Yu Gothic:style=Bold";
+seal_style              = "raised"; // [raised, pressed]
+// Outside size of the square frame
+seal_size               = 15;     // [8:0.5:30]
+// Width of the frame line
+seal_frame_width        = 1.2;    // [0.6:0.1:3]
+// Gap between the frame and the characters
+seal_margin             = 1.5;    // [0.5:0.1:4]
+// How far the seal sticks out (raised) or cuts in (pressed)
+seal_depth              = 0.6;    // [0.2:0.1:1.2]
+// Corner rounding of the frame
+seal_corner_radius      = 1;      // [0:0.1:4]
+// Center of the seal, along the length from the tray center
+seal_offset_x           = 0;
+// Center of the seal, across the width from the tray center
+seal_offset_y           = 0;
+
 // ---------- Drain plates ---------------------------------------------
 plate_cells             = [1, 2]; // which cells get a plate (0 = left end)
 plate_stand_height      = 15;     // floor surface to top of the deck
@@ -161,6 +187,13 @@ inner_lip_opening_width = tray_width_at_lip
 
 // ---------- Checks ---------------------------------------------------
 assert(2 * foot_round < foot_thickness, "foot_round must be less than half of foot_thickness.");
+if (seal_enabled) {
+    assert(seal_style == "raised" || seal_style == "pressed", "seal_style must be \"raised\" or \"pressed\".");
+    assert(seal_depth < foot_height, "seal_depth must be less than foot_height, or the seal touches the table.");
+    if (seal_style == "pressed")
+        assert(tray_floor_thickness - seal_depth >= 1.6,
+               "A pressed seal this deep leaves less than 1.6 mm of floor under the water. Reduce seal_depth.");
+}
 assert(body_bottom_round < tray_floor_thickness + 1, "body_bottom_round is too large for the floor.");
 if (body_bottom_round > foot_inset_from_side)
     echo("WARNING: body_bottom_round is larger than foot_inset_from_side, so the feet stick out past the rounded bottom edge.");
@@ -386,21 +419,56 @@ module cloud_feet() {
     }
 }
 
+// Seal outline in 2D: square frame with the characters fitted inside.
+// Mirrored, so it reads correctly when you look at the bottom of the tray.
+module seal_2d() {
+    inner = seal_size - 2 * seal_frame_width;
+    fit   = inner - 2 * seal_margin;
+    mirror([1, 0, 0]) {
+        difference() {
+            rounded_rectangle(seal_size, seal_size, seal_corner_radius);
+            rounded_rectangle(inner, inner, max(seal_corner_radius - seal_frame_width, 0));
+        }
+        intersection() {
+            square(fit, center = true);
+            resize([fit, 0], auto = true)
+                text(seal_text, size = 10, font = seal_font, halign = "center", valign = "center");
+        }
+    }
+}
+
+module seal_on_bottom() {
+    if (seal_style == "raised")
+        translate([seal_offset_x, seal_offset_y, -seal_depth])
+            linear_extrude(seal_depth + epsilon) seal_2d();
+    else
+        translate([seal_offset_x, seal_offset_y, -epsilon])
+            linear_extrude(seal_depth + epsilon) seal_2d();
+}
+
 module tray() {
     difference() {
-        tray_outer_solid();
-        tray_cavity();
+        union() {
+            difference() {
+                tray_outer_solid();
+                tray_cavity();
+            }
+            if (outer_bead_enabled)
+                outer_bead(outer_bead_center_z, outer_bead_height, outer_bead_depth);
+            if (inner_lip_enabled)
+                inner_lip();
+            if (fill_line_enabled)
+                fill_line_ridge(tray_floor_thickness + fill_line_height,
+                                fill_line_ridge_height, fill_line_ridge_depth);
+            if (ribs_enabled)
+                cell_ribs();
+            cloud_feet();
+            if (seal_enabled && seal_style == "raised")
+                seal_on_bottom();
+        }
+        if (seal_enabled && seal_style == "pressed")
+            seal_on_bottom();
     }
-    if (outer_bead_enabled)
-        outer_bead(outer_bead_center_z, outer_bead_height, outer_bead_depth);
-    if (inner_lip_enabled)
-        inner_lip();
-    if (fill_line_enabled)
-        fill_line_ridge(tray_floor_thickness + fill_line_height,
-                        fill_line_ridge_height, fill_line_ridge_depth);
-    if (ribs_enabled)
-        cell_ribs();
-    cloud_feet();
 }
 
 // =====================================================================

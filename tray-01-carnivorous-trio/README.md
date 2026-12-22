@@ -18,6 +18,7 @@ All values are in millimeters and set by variables in `tray1_suiban.scad`.
 | Max water depth | 10 (about 0.4 in) |
 | Drain plates | 2, with the deck top 15 above the floor |
 | Pot size | Up to 76 (3 in) across the rim |
+| Seal | 15 square, raised 0.6 on the bottom center, with 草 (kusa, "grass, plant") |
 
 ## Files
 
