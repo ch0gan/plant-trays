@@ -127,7 +127,7 @@ seal_offset_x           = 0;
 seal_offset_y           = 0;
 
 // ---------- Drain plates ---------------------------------------------
-plate_cells             = [1, 2]; // which cells get a plate (0 = left end)
+plate_cells             = [0, 2]; // which cells get a plate (0 = left end, 1 = middle)
 plate_stand_height      = 15;     // floor surface to top of the deck
 plate_deck_thickness    = 2.4;
 plate_clearance         = 2;      // gap to ribs and walls on each side
