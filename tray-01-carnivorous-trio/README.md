@@ -15,8 +15,8 @@ All values are in millimeters and set by variables in `tray1_suiban.scad`.
 | Inward lip | Curls in 3 over the water, 2.5 thick plus a 3 high curl underneath |
 | Outer bead | 2 high, sticks out 1, centered 9 below the lip top |
 | Feet | 4 cloud feet, 8 high (33 overall) |
-| Max water depth | 14 |
-| Drain plates | 2, with the deck top 20 above the floor |
+| Max water depth | 10 (about 0.4 in) |
+| Drain plates | 2, with the deck top 15 above the floor |
 | Pot size | Up to 76 (3 in) across the rim |
 
 ## Files

@@ -68,12 +68,15 @@ outer_bead_depth            = 1;  // [0.2:0.1:3]
 // Set fill_line_enabled to true to add a raised mark on the inside wall at
 // that height. Off by default, so the inside wall is smooth.
 fill_line_enabled       = false;
-fill_line_height        = 14;     // above the floor surface = max water depth
+fill_line_height        = 10;     // above the floor surface = max water depth (0.39 in)
 fill_line_ridge_height  = 1.2;    // at the wall; V-shaped, so it prints without supports
 fill_line_ridge_depth   = 0.6;    // how far it sticks out from the wall
 
 // ---------- Cells and ribs -------------------------------------------
 cell_count              = 3;
+// Low dividers between the cells. Off by default: the drain plate stands
+// keep the pots apart. The plates are still sized to the cells either way.
+ribs_enabled            = false;
 rib_height              = 10;     // above the floor surface
 rib_thickness           = 2;
 rib_water_gap_width     = 10;     // notch at the bottom so water flows between cells
@@ -89,7 +92,7 @@ foot_inset_from_side    = 1;      // from the side of the tray bottom
 
 // ---------- Drain plates ---------------------------------------------
 plate_cells             = [1, 2]; // which cells get a plate (0 = left end)
-plate_stand_height      = 20;     // floor surface to top of the deck
+plate_stand_height      = 15;     // floor surface to top of the deck
 plate_deck_thickness    = 2.4;
 plate_clearance         = 2;      // gap to ribs and walls on each side
 plate_corner_radius     = 4;
@@ -174,7 +177,8 @@ if (outer_bead_enabled) {
 }
 assert(fill_line_height + min_air_gap_above_water <= plate_leg_height,
        "Water fill line is too close to the drain plate deck.");
-assert(rib_height < fill_line_height, "Ribs should be lower than the water line.");
+if (ribs_enabled)
+    assert(rib_height < fill_line_height, "Ribs should be lower than the water line.");
 echo(str("Diagonal footprint on bed: ", diagonal_footprint, " mm (bed ", print_bed_size, ")"));
 if (diagonal_footprint > print_bed_size - 2 * print_bed_margin)
     echo("WARNING: tray does not fit the bed diagonally. Increase tray_corner_radius or shrink the tray.");
@@ -360,7 +364,8 @@ module tray() {
     if (fill_line_enabled)
         fill_line_ridge(tray_floor_thickness + fill_line_height,
                         fill_line_ridge_height, fill_line_ridge_depth);
-    cell_ribs();
+    if (ribs_enabled)
+        cell_ribs();
     cloud_feet();
 }
 
