@@ -11,8 +11,8 @@
 // "tray_print"   : tray upside down, rotated diagonally for the bed
 // "plate_print"  : one drain plate upside down, ready to print
 part_to_render = "assembly";
-show_pots_in_assembly   = true;
-show_water_in_assembly  = true;
+show_pots_in_assembly   = false;
+show_water_in_assembly  = false;
 show_print_bed_outline  = true;   // only in *_print modes
 
 // ---------- Tray outer size (measured at the lip) --------------------
@@ -29,6 +29,10 @@ tray_wall_flare_angle   = 8;      // degrees outward from vertical
 // ---------- Lip band -------------------------------------------------
 lip_band_height         = 4;
 lip_band_overhang       = 1.8;    // how far the lip sticks out past the wall top
+// Rounding on the top outer edge; it sits on the bed, so keep it 1 or less
+lip_top_round           = 0.8;    // [0:0.1:2]
+// Rounding on the bottom outer edge, where the lip meets the wall
+lip_bottom_round        = 1.5;    // [0:0.1:3]
 
 // ---------- Inward-rolled lip ----------------------------------------
 // The top of the wall curls in over the water. Its top stays flat, so it
@@ -146,6 +150,8 @@ inner_lip_opening_width = tray_width_at_lip
                           - 2 * (inner_inset_at(inner_lip_flat_bottom_z) + inner_lip_width);
 
 // ---------- Checks ---------------------------------------------------
+assert(lip_top_round + lip_bottom_round <= lip_band_height,
+       "lip_top_round + lip_bottom_round must not be more than lip_band_height.");
 if (inner_lip_enabled) {
     assert(inner_lip_top_round <= inner_lip_thickness,
            "inner_lip_top_round must not be larger than inner_lip_thickness.");
@@ -206,7 +212,25 @@ module tray_outer_solid() {
         outline_slab(outer_inset_at(0), 0);
         outline_slab(outer_inset_at(body_top_z), body_top_z - epsilon);
     }
-    translate([0, 0, body_top_z]) linear_extrude(lip_band_height) outline_at_inset(0);
+    lip_band();
+}
+
+// Lip band with rounded top and bottom outer edges, built from a profile of
+// [z, inset] points from the bottom up
+module lip_band() {
+    steps = 10;
+    rb    = lip_bottom_round;
+    rt    = lip_top_round;
+    bottom = [for (i = [0 : steps]) let(a = 90 * i / steps)
+                  [body_top_z + rb - rb * cos(a), rb - rb * sin(a)]];
+    top    = [for (i = [0 : steps]) let(a = 90 * i / steps)
+                  [tray_rim_height - rt + rt * sin(a), rt - rt * cos(a)]];
+    profile = concat(bottom, top);
+    for (i = [0 : len(profile) - 2])
+        hull() {
+            outline_slab(profile[i][1],     profile[i][0]);
+            outline_slab(profile[i + 1][1], profile[i + 1][0] - epsilon);
+        }
 }
 
 module tray_cavity() {

@@ -11,7 +11,7 @@ All values are in millimeters and set by variables in `tray1_suiban.scad`.
 | Part | Default |
 |---|---|
 | Size at the lip | 256 × 100, corner radius 15 |
-| Rim height | 25, walls flared out 8° |
+| Rim height | 25, walls flared out 8°; lip edges rounded 0.8 (top) and 1.5 (bottom) |
 | Inward lip | Curls in 3 over the water, 2.5 thick plus a 3 high curl underneath |
 | Outer bead | 2 high, sticks out 1, centered 9 below the lip top |
 | Feet | 4 cloud feet, 8 high (33 overall) |
