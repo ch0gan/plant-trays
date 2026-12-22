@@ -89,6 +89,13 @@ foot_thickness          = 9;      // across the tray width
 foot_flat_length        = 13;     // flat part that touches the table
 foot_inset_from_end     = 6;      // from the end of the tray bottom
 foot_inset_from_side    = 1;      // from the side of the tray bottom
+// Rounding on every outside edge of the feet
+foot_round              = 1.5;    // [0:0.1:3]
+
+// ---------- Tray bottom edge -----------------------------------------
+// Rounding on the bottom outer edge of the tray body. Keep it no more than
+// foot_inset_from_side, or the feet stick out past the rounded edge.
+body_bottom_round       = 1;      // [0:0.1:3]
 
 // ---------- Drain plates ---------------------------------------------
 plate_cells             = [1, 2]; // which cells get a plate (0 = left end)
@@ -153,6 +160,10 @@ inner_lip_opening_width = tray_width_at_lip
                           - 2 * (inner_inset_at(inner_lip_flat_bottom_z) + inner_lip_width);
 
 // ---------- Checks ---------------------------------------------------
+assert(2 * foot_round < foot_thickness, "foot_round must be less than half of foot_thickness.");
+assert(body_bottom_round < tray_floor_thickness + 1, "body_bottom_round is too large for the floor.");
+if (body_bottom_round > foot_inset_from_side)
+    echo("WARNING: body_bottom_round is larger than foot_inset_from_side, so the feet stick out past the rounded bottom edge.");
 assert(lip_top_round + lip_bottom_round <= lip_band_height,
        "lip_top_round + lip_bottom_round must not be more than lip_band_height.");
 if (inner_lip_enabled) {
@@ -212,10 +223,18 @@ function cubic_bezier(p0, p1, p2, p3, steps) =
 // Tray parts
 // =====================================================================
 module tray_outer_solid() {
-    hull() {
-        outline_slab(outer_inset_at(0), 0);
-        outline_slab(outer_inset_at(body_top_z), body_top_z - epsilon);
-    }
+    // body, with a rounded bottom outer edge; profile of [z, inset] points
+    steps   = 10;
+    r       = body_bottom_round;
+    profile = concat(
+        [for (i = [0 : steps]) let(a = 90 * i / steps, z = r - r * cos(a))
+             [z, outer_inset_at(z) + r - r * sin(a)]],
+        [[body_top_z, outer_inset_at(body_top_z)]]);
+    for (i = [0 : len(profile) - 2])
+        hull() {
+            outline_slab(profile[i][1],     profile[i][0]);
+            outline_slab(profile[i + 1][1], profile[i + 1][0] - epsilon);
+        }
     lip_band();
 }
 
@@ -331,13 +350,28 @@ module cell_ribs() {
     }
 }
 
-module cloud_foot_2d() {
-    // Profile in (x = along length, y = height). x = 0 is the outer end.
+// Profile in (x = along length, y = height). x = 0 is the outer end.
+// extra_top raises the top edge, so a rounded foot still reaches into the tray.
+module cloud_foot_2d(extra_top = 0) {
     curve = cubic_bezier([foot_flat_length, 0],
                          [foot_flat_length + (foot_length - foot_flat_length) * 0.45, 0],
                          [foot_flat_length + (foot_length - foot_flat_length) * 0.65, foot_height * 0.6],
                          [foot_length, foot_height + epsilon], 16);
-    polygon(concat([[0, foot_height + epsilon], [0, 2], [1, 0.3], [2, 0]], curve));
+    polygon(concat([[0, foot_height + epsilon + extra_top], [0, 2], [1, 0.3], [2, 0]], curve,
+                   [[foot_length, foot_height + epsilon + extra_top]]));
+}
+
+// One foot, extruded across its thickness, with every outside edge rounded
+module cloud_foot_3d() {
+    r = foot_round;
+    if (r > 0)
+        minkowski() {
+            translate([0, 0, r]) linear_extrude(foot_thickness - 2 * r)
+                offset(r = -r) cloud_foot_2d(r);
+            sphere(r = r, $fn = 24);
+        }
+    else
+        linear_extrude(foot_thickness) cloud_foot_2d();
 }
 
 module cloud_feet() {
@@ -348,7 +382,7 @@ module cloud_feet() {
             mirror([sx > 0 ? 1 : 0, 0, 0])
             translate([0, sy > 0 ? 0 : foot_thickness, 0])
             rotate([90, 0, 0])
-                linear_extrude(foot_thickness) cloud_foot_2d();
+                cloud_foot_3d();
     }
 }
 
