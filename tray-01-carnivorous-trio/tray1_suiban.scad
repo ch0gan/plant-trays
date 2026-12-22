@@ -118,6 +118,9 @@ seal_margin             = 1.5;    // [0.5:0.1:4]
 seal_depth              = 0.6;    // [0.2:0.1:1.2]
 // Corner rounding of the frame
 seal_corner_radius      = 1;      // [0:0.1:4]
+// Turn of the characters; 180 reads upright when you tip the tray toward
+// you over its long front edge, 0 when you flip it end over end
+seal_rotation           = 180;    // [0, 90, 180, 270]
 // Center of the seal, along the length from the tray center
 seal_offset_x           = 0;
 // Center of the seal, across the width from the tray center
@@ -431,7 +434,7 @@ module seal_2d() {
         }
         intersection() {
             square(fit, center = true);
-            resize([fit, 0], auto = true)
+            rotate(seal_rotation) resize([fit, 0], auto = true)
                 text(seal_text, size = 10, font = seal_font, halign = "center", valign = "center");
         }
     }
